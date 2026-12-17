@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Register – Farm2Home{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:520px;">
+    <div class="form-card">
+      <h2 style="margin-bottom:6px;">Create Account</h2>
+      <p style="color:var(--muted);margin-bottom:20px;font-size:0.92rem;">Join Farm2Home as a Customer or Partner Farmer</p>
+      <div id="reg-error" class="alert alert-error" style="display:none;"></div>
+      <form onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Account Type</label>
+          <select id="reg-role" class="form-control" onchange="toggleFarmerFields()">
+            <option value="customer" {% if role_hint != 'farmer' %}selected{% endif %}>Customer</option>
+            <option value="farmer" {% if role_hint == 'farmer' %}selected{% endif %}>Farmer / Grower</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="reg-name" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="reg-email" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label>Mobile Number</label>
+          <input type="text" id="reg-phone" class="form-control" required>
+        </div>
+        <div id="farmer-fields" style="display:none;">
+          <div class="form-group">
+            <label>Farm Name</label>
+            <input type="text" id="reg-farm-name" class="form-control" placeholder="e.g., Sahyadri Natural Farms">
+          </div>
+          <div class="form-group">
+            <label>Farm Location (City, State)</label>
+            <input type="text" id="reg-location" class="form-control" placeholder="e.g., Nashik, Maharashtra">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Password (min 6 characters)</label>
+          <input type="password" id="reg-password" class="form-control" minlength="6" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Create Account</button>
+      </form>
+      <p style="margin-top:16px;text-align:center;font-size:0.9rem;">
+        Already have an account? <a href="{{ url_for('pages.login_page') }}" style="color:var(--green-main);font-weight:600;">Login here</a>
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+function toggleFarmerFields() {
+  const role = document.getElementById('reg-role').value;
+  document.getElementById('farmer-fields').style.display = role === 'farmer' ? 'block' : 'none';
+}
+toggleFarmerFields();
+
+async function handleRegister(e) {
+  e.preventDefault();
+  const errBox = document.getElementById('reg-error');
+  errBox.style.display = 'none';
+  const role = document.getElementById('reg-role').value;
+  try {
+    const res = await apiFetch('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        role,
+        name: document.getElementById('reg-name').value,
+        email: document.getElementById('reg-email').value,
+        phone: document.getElementById('reg-phone').value,
+        password: document.getElementById('reg-password').value,
+        farm_name: document.getElementById('reg-farm-name').value,
+        location: document.getElementById('reg-location').value
+      })
+    });
+    if (res.user.role === 'farmer') window.location.href = '/farmer/dashboard';
+    else window.location.href = '/customer/dashboard';
+  } catch (err) {
+    errBox.textContent = err.message;
+    errBox.style.display = 'block';
+  }
+}
+</script>
+{% endblock %}

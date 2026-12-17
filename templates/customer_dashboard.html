@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Customer Dashboard – Farm2Home{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Welcome, {{ current_user.name }}</h2>
+        <p style="color:var(--muted);">Manage your profile, delivery addresses, and orders</p>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <a href="{{ url_for('pages.orders_page') }}" class="btn btn-primary btn-sm">My Orders</a>
+        <a href="{{ url_for('pages.cart_page') }}" class="btn btn-outline btn-sm">View Cart</a>
+      </div>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+      <div class="form-card">
+        <h3 style="margin-bottom:14px;">Profile Information</h3>
+        <form onsubmit="updateProfile(event)">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="prof-name" class="form-control" value="{{ current_user.name }}" required>
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" class="form-control" value="{{ current_user.email }}" disabled>
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input type="text" id="prof-phone" class="form-control" value="{{ current_user.phone or '' }}">
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Save Profile</button>
+        </form>
+      </div>
+
+      <div class="form-card">
+        <h3 style="margin-bottom:14px;">Saved Delivery Addresses</h3>
+        <div id="addr-list" style="margin-bottom:16px;">Loading...</div>
+        <form onsubmit="addAddress(event)">
+          <div class="grid-2" style="gap:10px;">
+            <input type="text" id="addr-name" class="form-control" placeholder="Full Name" required>
+            <input type="text" id="addr-phone" class="form-control" placeholder="Phone" required>
+          </div>
+          <input type="text" id="addr-line" class="form-control" placeholder="Address Line" style="margin-top:10px;" required>
+          <div class="grid-3" style="gap:10px;margin-top:10px;">
+            <input type="text" id="addr-city" class="form-control" placeholder="City" required>
+            <input type="text" id="addr-state" class="form-control" placeholder="State" required>
+            <input type="text" id="addr-pin" class="form-control" placeholder="PIN Code" required>
+          </div>
+          <button type="submit" class="btn btn-outline btn-sm" style="margin-top:12px;">Add Address</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+async function updateProfile(e) {
+  e.preventDefault();
+  try {
+    await apiFetch('/api/customer/profile', {
+      method: 'PUT',
+      body: JSON.stringify({
+        name: document.getElementById('prof-name').value,
+        phone: document.getElementById('prof-phone').value
+      })
+    });
+    showToast('Profile updated');
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function loadAddresses() {
+  const box = document.getElementById('addr-list');
+  const data = await apiFetch('/api/customer/addresses');
+  if (!data.addresses.length) {
+    box.innerHTML = '<p style="color:var(--muted);font-size:0.9rem;">No saved addresses yet.</p>';
+    return;
+  }
+  box.innerHTML = data.addresses.map(a => `
+    <div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-size:0.88rem;">
+        <strong>${a.full_name}</strong> (${a.phone})<br>
+        ${a.address_line}, ${a.city}, ${a.state} - ${a.pincode}
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="deleteAddress(${a.id})">Delete</button>
+    </div>
+  `).join('');
+}
+
+async function addAddress(e) {
+  e.preventDefault();
+  try {
+    await apiFetch('/api/customer/addresses', {
+      method: 'POST',
+      body: JSON.stringify({
+        full_name: document.getElementById('addr-name').value,
+        phone: document.getElementById('addr-phone').value,
+        address_line: document.getElementById('addr-line').value,
+        city: document.getElementById('addr-city').value,
+        state: document.getElementById('addr-state').value,
+        pincode: document.getElementById('addr-pin').value
+      })
+    });
+    e.target.reset();
+    showToast('Address saved');
+    loadAddresses();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function deleteAddress(id) {
+  await apiFetch(`/api/customer/addresses/${id}`, { method: 'DELETE' });
+  loadAddresses();
+}
+
+document.addEventListener('DOMContentLoaded', loadAddresses);
+</script>
+{% endblock %}

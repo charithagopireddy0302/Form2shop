@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Farm2Home – Fresh from Farm to Family</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root { --green: #1f5c34; --green-mid: #2c7a47; --green-soft: #e8f3ec; --cream: #faf8f2; --border: #e1e6df; --text: #1f2721; --muted: #626d65; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--text); padding-bottom: 84px; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 18px; }
+    header { position: sticky; top: 0; z-index: 100; background: #fff; border-bottom: 1px solid var(--border); }
+    .header-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; flex-wrap: wrap; }
+    .brand { font-family: 'Playfair Display', serif; font-size: 1.45rem; color: var(--green); font-weight: 700; text-decoration: none; }
+    .brand small { display: block; font-family: 'Inter', sans-serif; font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+    .search-box { flex: 1; min-width: 220px; max-width: 440px; }
+    .search-box input { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.92rem; }
+    .search-box input:focus { outline: none; border-color: var(--green); }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .lang-group { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .lang-btn { border: none; background: #fff; padding: 6px 10px; font-size: 0.82rem; font-weight: 600; cursor: pointer; color: var(--text); }
+    .lang-btn.active { background: var(--green); color: #fff; }
+    .cart-link { display: inline-flex; align-items: center; gap: 6px; background: var(--green-soft); color: var(--green); padding: 8px 14px; border-radius: 999px; font-weight: 700; text-decoration: none; font-size: 0.9rem; }
+    .cart-badge { background: var(--green); color: #fff; border-radius: 999px; padding: 2px 7px; font-size: 0.75rem; }
+    .cats-bar { display: flex; gap: 8px; overflow-x: auto; padding: 14px 0; }
+    .cat-pill { border: 1px solid var(--border); background: #fff; padding: 8px 14px; border-radius: 999px; font-size: 0.88rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .cat-pill.active { background: var(--green); color: #fff; border-color: var(--green); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; margin-top: 8px; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 4px 14px rgba(31, 92, 52, 0.06); }
+    .card img { width: 100%; height: 175px; object-fit: cover; background: #f2f4f0; }
+    .card-body { padding: 14px; display: flex; flex-direction: column; flex: 1; }
+    .card-cat { font-size: 0.74rem; color: var(--green-mid); font-weight: 700; text-transform: uppercase; margin-bottom: 4px; }
+    .card-title { font-size: 1.02rem; font-weight: 700; margin-bottom: 4px; }
+    .card-unit { font-size: 0.84rem; color: var(--muted); margin-bottom: 12px; }
+    .card-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .price { font-size: 1.08rem; font-weight: 700; color: var(--green); }
+    .btn-add { background: #fff; color: var(--green); border: 1.5px solid var(--green); padding: 6px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem; }
+    .btn-add:hover { background: var(--green-soft); }
+    .stepper { display: inline-flex; align-items: center; background: var(--green); color: #fff; border-radius: 8px; overflow: hidden; }
+    .stepper button { border: none; background: transparent; color: #fff; padding: 6px 11px; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+    .stepper span { padding: 0 8px; font-weight: 700; font-size: 0.9rem; }
+    .bottom-bar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); background: var(--green); color: #fff; padding: 12px 22px; border-radius: 999px; display: none; align-items: center; gap: 18px; box-shadow: 0 10px 26px rgba(0,0,0,0.22); z-index: 200; }
+    .bottom-bar a { background: #fff; color: var(--green); padding: 6px 14px; border-radius: 999px; font-weight: 700; text-decoration: none; font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container header-row">
+      <a href="/" class="brand">🌿 Farm2Home <small id="brand-sub">Fresh from Farm to Family</small></a>
+      <div class="search-box">
+        <input type="text" id="search-input" placeholder="Search vegetables, fruits, millets..." oninput="renderProducts()">
+      </div>
+      <div class="header-actions">
+        <div class="lang-group">
+          <button class="lang-btn" data-lang="en" onclick="setLang('en')">English</button>
+          <button class="lang-btn" data-lang="te" onclick="setLang('te')">తెలుగు</button>
+          <button class="lang-btn" data-lang="hi" onclick="setLang('hi')">हिन्दी</button>
+        </div>
+        <a href="/cart" class="cart-link">🛒 <span id="nav-cart-label">Cart</span> <span class="cart-badge" id="nav-cart-count">0</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="cats-bar" id="cats-bar"></div>
+    <div class="grid" id="products-grid"></div>
+  </main>
+
+  <div class="bottom-bar" id="bottom-bar">
+    <span id="bottom-summary">0 items • ₹0</span>
+    <a href="/cart" id="bottom-view-cart">View Cart →</a>
+  </div>
+
+  <script src="/static/js/catalog.js"></script>
+  <script>
+    const CART_KEY = 'farm2home_cart';
+    const LANG_KEY = 'farm2home_lang';
+    let activeCategory = 'All';
+
+    function getLang() { return localStorage.getItem(LANG_KEY) || 'en'; }
+    function getCart() {
+      try { return JSON.parse(localStorage.getItem(CART_KEY) || '{}'); }
+      catch { return {}; }
+    }
+    function saveCart(cart) { localStorage.setItem(CART_KEY, JSON.stringify(cart)); }
+    function getProductName(p, lang) {
+      if (lang === 'te') return p.name_te || p.name_en;
+      if (lang === 'hi') return p.name_hi || p.name_en;
+      return p.name_en;
+    }
+
+    function setLang(lang) {
+      localStorage.setItem(LANG_KEY, lang);
+      applyUI();
+      renderCategories();
+      renderProducts();
+      updateCartUI();
+    }
+
+    function applyUI() {
+      const lang = getLang();
+      const tr = UI_TRANSLATIONS[lang] || UI_TRANSLATIONS.en;
+      document.getElementById('brand-sub').textContent = tr.brand_sub;
+      document.getElementById('search-input').placeholder = tr.search_placeholder;
+      document.getElementById('nav-cart-label').textContent = tr.nav_cart;
+      document.getElementById('bottom-view-cart').textContent = tr.view_cart;
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lang === lang);
+      });
+    }
+
+    function renderCategories() {
+      const lang = getLang();
+      const tr = UI_TRANSLATIONS[lang] || UI_TRANSLATIONS.en;
+      const cats = Object.keys(tr.cats);
+      document.getElementById('cats-bar').innerHTML = cats.map(c => `
+        <button class="cat-pill ${activeCategory === c ? 'active' : ''}" onclick="selectCategory('${c}')">
+          ${tr.cats[c]}
+        </button>
+      `).join('');
+    }
+
+    function selectCategory(cat) {
+      activeCategory = cat;
+      renderCategories();
+      renderProducts();
+    }
+
+    function changeQty(productId, delta) {
+      const cart = getCart();
+      const prod = CATALOG.find(p => p.id === productId);
+      if (!prod) return;
+      const cur = cart[productId] ? cart[productId].qty : 0;
+      const next = cur + delta;
+      if (next <= 0) {
+        delete cart[productId];
+      } else {
+        cart[productId] = {
+          id: prod.id,
+          name_en: prod.name_en,
+          name_te: prod.name_te,
+          name_hi: prod.name_hi,
+          price: prod.price,
+          unit: prod.unit,
+          image: prod.image,
+          qty: next
+        };
+      }
+      saveCart(cart);
+      renderProducts();
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const cart = getCart();
+      const lang = getLang();
+      const tr = UI_TRANSLATIONS[lang] || UI_TRANSLATIONS.en;
+      const items = Object.values(cart);
+      const totalQty = items.reduce((s, i) => s + i.qty, 0);
+      const totalAmt = items.reduce((s, i) => s + i.qty * i.price, 0);
+      document.getElementById('nav-cart-count').textContent = totalQty;
+      const bar = document.getElementById('bottom-bar');
+      if (totalQty > 0) {
+        document.getElementById('bottom-summary').textContent = `${totalQty} ${tr.items_label} • ₹${totalAmt}`;
+        bar.style.display = 'flex';
+      } else {
+        bar.style.display = 'none';
+      }
+    }
+
+    function renderProducts() {
+      const lang = getLang();
+      const tr = UI_TRANSLATIONS[lang] || UI_TRANSLATIONS.en;
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const cart = getCart();
+
+      const filtered = CATALOG.filter(p => {
+        const catMatch = activeCategory === 'All' || p.category === activeCategory;
+        const textMatch = !q ||
+          p.name_en.toLowerCase().includes(q) ||
+          p.name_te.toLowerCase().includes(q) ||
+          p.name_hi.toLowerCase().includes(q);
+        return catMatch && textMatch;
+      });
+
+      document.getElementById('products-grid').innerHTML = filtered.map(p => {
+        const qty = cart[p.id] ? cart[p.id].qty : 0;
+        const name = getProductName(p, lang);
+        const catLabel = tr.cats[p.category] || p.category;
+        return `
+          <div class="card">
+            <img src="${p.image}" alt="${name}" onerror="this.onerror=null;this.src='/static/images/products/tomatoes.jpg?v=5';">
+            <div class="card-body">
+              <div class="card-cat">${catLabel}</div>
+              <div class="card-title">${name}</div>
+              <div class="card-unit">${p.unit}</div>
+              <div class="card-foot">
+                <div class="price">₹${p.price}</div>
+                ${qty === 0
+                  ? `<button class="btn-add" onclick="changeQty(${p.id}, 1)">${tr.add}</button>`
+                  : `<div class="stepper">
+                       <button onclick="changeQty(${p.id}, -1)">-</button>
+                       <span>${qty}</span>
+                       <button onclick="changeQty(${p.id}, 1)">+</button>
+                     </div>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    applyUI();
+    renderCategories();
+    renderProducts();
+    updateCartUI();
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Categories – Farm2Home{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>All Product Categories</h2>
+        <p style="color:var(--muted);">Browse farm-fresh produce by category</p>
+      </div>
+    </div>
+    <div class="grid-3">
+      {% for cat in categories %}
+      <a href="{{ url_for('pages.products_page', category=cat.slug) }}" class="card">
+        <img src="{{ cat.image_url }}" alt="{{ cat.name }}" class="card-img">
+        <div class="card-body">
+          <div class="card-title">{{ cat.name }}</div>
+          <p class="card-sub">{{ cat.description }}</p>
+          <span class="badge">Explore {{ cat.name }}</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

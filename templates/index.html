@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <h1>Pure, Chemical-Free Harvests Direct from Indian Farmers</h1>
+    <p>From Nashik vegetable beds to Ratnagiri mango orchards and Punjab heirloom grains — delivered fresh to your family table.</p>
+    <div class="hero-actions">
+      <a href="{{ url_for('pages.products_page') }}" class="btn btn-primary">Shop Fresh Harvest</a>
+      <a href="{{ url_for('pages.register_page', role='farmer') }}" class="btn btn-outline" style="background:rgba(255,255,255,0.92);">Join as a Farmer</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Shop by Category</h2>
+        <p style="color:var(--muted);">Explore naturally grown staples and seasonal produce</p>
+      </div>
+      <a href="{{ url_for('pages.categories_page') }}" class="btn btn-outline btn-sm">View All Categories</a>
+    </div>
+    <div class="grid-3">
+      {% for cat in categories %}
+      <a href="{{ url_for('pages.products_page', category=cat.slug) }}" class="card">
+        <img src="{{ cat.image_url }}?v=3" alt="{{ cat.name }}" class="card-img">
+        <div class="card-body">
+          <div class="card-title">{{ cat.name }}</div>
+          <p class="card-sub">{{ cat.description }}</p>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" style="background:var(--sand);">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Fresh Arrivals</h2>
+        <p style="color:var(--muted);">Handpicked produce from verified partner farms</p>
+      </div>
+      <a href="{{ url_for('pages.products_page') }}" class="btn btn-primary btn-sm">Browse All Products</a>
+    </div>
+    <div class="grid-4">
+      {% for p in featured_products %}
+      <div class="card">
+        <a href="{{ url_for('pages.product_details', product_id=p.id) }}">
+          <img src="{{ p.image_url }}?v=3" alt="{{ p.name }}" class="card-img">
+        </a>
+        <div class="card-body">
+          <div class="card-meta">{{ p.category.name if p.category else 'Organic' }}</div>
+          <a href="{{ url_for('pages.product_details', product_id=p.id) }}" class="card-title">{{ p.name }}</a>
+          <div class="card-sub">By {{ p.farmer.farm_name if p.farmer else 'Partner Farm' }}</div>
+          <div class="card-footer">
+            <div class="price">₹{{ "%.0f"|format(p.price) }} <span class="unit">/ {{ p.unit }}</span></div>
+            <div data-stepper-pid="{{ p.id }}">
+              <button class="btn btn-primary btn-sm" onclick="addToCart({{ p.id }}, 1)" data-i18n="btn_add">ADD</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Meet Our Partner Farmers</h2>
+        <p style="color:var(--muted);">Real families cultivating healthy soil and honest food</p>
+      </div>
+      <a href="{{ url_for('pages.about_page') }}" class="btn btn-outline btn-sm">Our Story</a>
+    </div>
+    <div class="grid-3">
+      {% for f in farmers %}
+      <div class="card">
+        <img src="{{ f.image_url }}" alt="{{ f.farm_name }}" class="card-img">
+        <div class="card-body">
+          <div class="card-meta">{{ f.location }}</div>
+          <div class="card-title">{{ f.farm_name }}</div>
+          <p class="card-sub">{{ f.bio }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

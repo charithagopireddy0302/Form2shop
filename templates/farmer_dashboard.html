@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Farmer Dashboard – Farm2Home{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Farmer Dashboard</h2>
+        <p style="color:var(--muted);">Manage your farm products, stock, and customer orders</p>
+      </div>
+    </div>
+
+    <div class="grid-2" style="align-items:start;margin-bottom:36px;">
+      <div class="form-card">
+        <h3 style="margin-bottom:14px;">Add New Product</h3>
+        <form id="add-prod-form" onsubmit="addProduct(event)" enctype="multipart/form-data">
+          <div class="form-group">
+            <label>Product Name</label>
+            <input type="text" id="fp-name" class="form-control" required>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div class="form-group">
+              <label>Category</label>
+              <select id="fp-cat" class="form-control" required>
+                {% for c in categories %}
+                <option value="{{ c.id }}">{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Unit (e.g., 1 kg, 500 g)</label>
+              <input type="text" id="fp-unit" class="form-control" value="1 kg" required>
+            </div>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div class="form-group">
+              <label>Price (₹)</label>
+              <input type="number" step="0.01" id="fp-price" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label>Available Stock</label>
+              <input type="number" id="fp-stock" class="form-control" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="fp-desc" class="form-control" rows="2" required></textarea>
+          </div>
+          <div class="form-group">
+            <label>Product Photograph</label>
+            <input type="file" id="fp-image" class="form-control" accept="image/png,image/jpeg,image/webp">
+          </div>
+          <button type="submit" class="btn btn-primary">Add Product</button>
+        </form>
+      </div>
+
+      <div class="form-card">
+        <h3 style="margin-bottom:14px;">Your Product Listings</h3>
+        <div id="farmer-products-list">Loading...</div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <h3 style="margin-bottom:14px;">Orders Containing Your Products</h3>
+      <div id="farmer-orders-list">Loading...</div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadFarmerProducts() {
+  const box = document.getElementById('farmer-products-list');
+  const data = await apiFetch('/api/farmer/products');
+  if (!data.products.length) {
+    box.innerHTML = '<p style="color:var(--muted);">No products listed yet.</p>';
+    return;
+  }
+  box.innerHTML = data.products.map(p => `
+    <div style="border-bottom:1px solid var(--sand);padding:10px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="${p.image_url}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;">
+        <div>
+          <strong>${p.name}</strong><br>
+          <span style="font-size:0.84rem;color:var(--muted);">₹${p.price} / ${p.unit} &bull; Stock: ${p.stock}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-outline btn-sm" onclick="quickUpdateStock(${p.id}, ${p.stock})">Edit Stock</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function addProduct(e) {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append('name', document.getElementById('fp-name').value);
+  fd.append('category_id', document.getElementById('fp-cat').value);
+  fd.append('unit', document.getElementById('fp-unit').value);
+  fd.append('price', document.getElementById('fp-price').value);
+  fd.append('stock', document.getElementById('fp-stock').value);
+  fd.append('description', document.getElementById('fp-desc').value);
+  const file = document.getElementById('fp-image').files[0];
+  if (file) fd.append('image', file);
+
+  try {
+    await apiFetch('/api/farmer/products', { method: 'POST', body: fd });
+    e.target.reset();
+    showToast('Product added!');
+    loadFarmerProducts();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function quickUpdateStock(id, currentStock) {
+  const newStock = prompt('Enter new stock quantity:', currentStock);
+  if (newStock === null) return;
+  try {
+    await apiFetch(`/api/farmer/products/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ stock: parseInt(newStock) })
+    });
+    showToast('Stock updated');
+    loadFarmerProducts();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function deleteProduct(id) {
+  if (!confirm('Delete this product?')) return;
+  await apiFetch(`/api/farmer/products/${id}`, { method: 'DELETE' });
+  showToast('Product deleted');
+  loadFarmerProducts();
+}
+
+async function loadFarmerOrders() {
+  const box = document.getElementById('farmer-orders-list');
+  const data = await apiFetch('/api/farmer/orders');
+  if (!data.orders.length) {
+    box.innerHTML = '<p style="color:var(--muted);">No orders yet.</p>';
+    return;
+  }
+  box.innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Order #</th><th>Customer</th><th>Product</th><th>Qty</th><th>Subtotal</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          ${data.orders.map(o => `
+            <tr>
+              <td><strong>${o.order_number}</strong></td>
+              <td>${o.customer_name} (${o.city})</td>
+              <td>${o.product_name}</td>
+              <td>${o.quantity}</td>
+              <td>₹${o.subtotal}</td>
+              <td>
+                <select class="form-control" style="padding:6px;" onchange="updateOrderStatus(${o.order_id}, this.value)">
+                  ${data.statuses.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}
+                </select>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+async function updateOrderStatus(orderId, status) {
+  try {
+    await apiFetch(`/api/farmer/orders/${orderId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status })
+    });
+    showToast('Order status updated');
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadFarmerProducts();
+  loadFarmerOrders();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}About Us – Farm2Home{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="form-card" style="margin-bottom:36px;">
+      <h1 style="margin-bottom:12px;">About Farm2Home</h1>
+      <p style="font-size:1.05rem;margin-bottom:12px;">
+        <strong>Farm2Home – Fresh from Farm to Family</strong> bridges the gap between dedicated Indian organic farmers and households seeking pure, chemical-free food.
+      </p>
+      <p style="color:var(--muted);">
+        Every product on Farm2Home is sourced directly from verified partner farms, ensuring fair prices for growers and farm-fresh nutrition for your family.
+      </p>
+    </div>
+    <h2 style="margin-bottom:20px;">Our Partner Farmers</h2>
+    <div class="grid-3">
+      {% for f in farmers %}
+      <div class="card">
+        <img src="{{ f.image_url }}" alt="{{ f.farm_name }}" class="card-img">
+        <div class="card-body">
+          <div class="card-meta">{{ f.location }}</div>
+          <div class="card-title">{{ f.farm_name }}</div>
+          <p class="card-sub">{{ f.bio }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

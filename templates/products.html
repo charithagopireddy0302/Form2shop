@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Products – Farm2Home{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Farm Fresh Products</h2>
+        <p style="color:var(--muted);">Search, filter by category, farmer, or price</p>
+      </div>
+    </div>
+
+    <div class="form-card" style="margin-bottom:28px;padding:18px;">
+      <div class="grid-4" style="gap:12px;">
+        <input type="text" id="filter-q" class="form-control" placeholder="Search products..." data-i18n-placeholder="search_placeholder">
+        <select id="filter-cat" class="form-control">
+          <option value="">All Categories</option>
+          {% for c in categories %}
+          <option value="{{ c.slug }}">{{ c.name }}</option>
+          {% endfor %}
+        </select>
+        <select id="filter-farmer" class="form-control">
+          <option value="">All Farmers</option>
+          {% for f in farmers %}
+          <option value="{{ f.id }}">{{ f.farm_name }}</option>
+          {% endfor %}
+        </select>
+        <select id="filter-sort" class="form-control">
+          <option value="newest">Newest Arrivals</option>
+          <option value="price_asc">Price: Low to High</option>
+          <option value="price_desc">Price: High to Low</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap;">
+        <input type="number" id="filter-min" class="form-control" style="max-width:140px;" placeholder="Min ₹">
+        <input type="number" id="filter-max" class="form-control" style="max-width:140px;" placeholder="Max ₹">
+        <label style="display:flex;align-items:center;gap:6px;font-size:0.9rem;">
+          <input type="checkbox" id="filter-stock"> In Stock Only
+        </label>
+        <button class="btn btn-primary btn-sm" onclick="loadProducts()">Apply Filters</button>
+      </div>
+    </div>
+
+    <div id="products-grid" class="grid-4"></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('category')) document.getElementById('filter-cat').value = urlParams.get('category');
+if (urlParams.get('q')) document.getElementById('filter-q').value = urlParams.get('q');
+
+async function loadProducts() {
+  const params = new URLSearchParams();
+  const q = document.getElementById('filter-q').value.trim();
+  const cat = document.getElementById('filter-cat').value;
+  const farmer = document.getElementById('filter-farmer').value;
+  const sort = document.getElementById('filter-sort').value;
+  const minP = document.getElementById('filter-min').value;
+  const maxP = document.getElementById('filter-max').value;
+  const inStock = document.getElementById('filter-stock').checked;
+
+  if (q) params.set('q', q);
+  if (cat) params.set('category', cat);
+  if (farmer) params.set('farmer_id', farmer);
+  if (sort) params.set('sort', sort);
+  if (minP) params.set('min_price', minP);
+  if (maxP) params.set('max_price', maxP);
+  if (inStock) params.set('in_stock', 'true');
+
+  const grid = document.getElementById('products-grid');
+  grid.innerHTML = '<p>Loading products...</p>';
+  try {
+    const data = await apiFetch('/api/products?' + params.toString());
+    if (!data.products.length) {
+      grid.innerHTML = '<p>No products match your filters.</p>';
+      return;
+    }
+    grid.innerHTML = data.products.map(p => {
+      const displayName = typeof getLocalizedName === 'function' ? getLocalizedName(p) : p.name;
+      return `
+      <div class="card">
+        <a href="/products/${p.id}">
+          <img src="${p.image_url}?v=3" alt="${displayName}" class="card-img">
+        </a>
+        <div class="card-body">
+          <div class="card-meta">${p.category_name}</div>
+          <a href="/products/${p.id}" class="card-title">${displayName}</a>
+          <div class="card-sub">By ${p.farmer_name} &bull; Stock: ${p.stock}</div>
+          <div class="card-footer">
+            <div class="price">₹${Math.round(p.price)} <span class="unit">/ ${p.unit}</span></div>
+            ${p.stock > 0
+              ? `<div data-stepper-pid="${p.id}">${renderStepperHtml(p.id, getCartQty(p.id))}</div>`
+              : `<span class="badge" style="background:#fdecea;color:#8c2116;">Out of Stock</span>`}
+          </div>
+        </div>
+      </div>
+    `;
+    }).join('');
+  } catch (err) {
+    grid.innerHTML = `<p class="alert alert-error">${err.message}</p>`;
+  }
+}
+document.addEventListener('DOMContentLoaded', loadProducts);
+window.addEventListener('f2h:langchange', loadProducts);
+</script>
+{% endblock %}

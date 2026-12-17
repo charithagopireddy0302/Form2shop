@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Order Confirmed – Farm2Home{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:680px;">
+    <div class="form-card" style="text-align:center;">
+      <div style="font-size:3rem;margin-bottom:10px;">🌾</div>
+      <h1 style="margin-bottom:8px;">Thank You! Order Placed</h1>
+      <p style="color:var(--muted);margin-bottom:18px;">Your fresh farm order has been received.</p>
+      <div class="badge" style="font-size:1rem;padding:8px 16px;margin-bottom:20px;">
+        Order ID: {{ order.order_number }}
+      </div>
+      <p style="margin-bottom:20px;">
+        <strong>Total:</strong> ₹{{ "%.2f"|format(order.total_amount) }} &bull;
+        <strong>Payment:</strong> {{ order.payment_method }} &bull;
+        <strong>Status:</strong> {{ order.status }}
+      </p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <a href="{{ url_for('pages.tracking_page', order=order.order_number) }}" class="btn btn-primary">Track Order</a>
+        <a href="{{ url_for('pages.orders_page') }}" class="btn btn-outline">View My Orders</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

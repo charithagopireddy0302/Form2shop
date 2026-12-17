@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard – Farm2Home{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <h2 style="margin-bottom:20px;">Admin Dashboard</h2>
+    <div id="admin-stats" class="grid-4" style="margin-bottom:28px;">Loading stats...</div>
+
+    <div class="form-card" style="margin-bottom:24px;">
+      <h3 style="margin-bottom:12px;">All Orders</h3>
+      <div id="admin-orders">Loading...</div>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+      <div class="form-card">
+        <h3 style="margin-bottom:12px;">Users & Farmers</h3>
+        <div id="admin-users">Loading...</div>
+      </div>
+      <div class="form-card">
+        <h3 style="margin-bottom:12px;">Products</h3>
+        <div id="admin-products">Loading...</div>
+      </div>
+    </div>
+
+    <div class="form-card" style="margin-top:24px;">
+      <h3 style="margin-bottom:12px;">Contact Messages</h3>
+      <div id="admin-messages">Loading...</div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadAdmin() {
+  const ov = await apiFetch('/api/admin/overview');
+  document.getElementById('admin-stats').innerHTML = `
+    <div class="form-card"><h4>Customers</h4><div class="price">${ov.total_customers}</div></div>
+    <div class="form-card"><h4>Farmers</h4><div class="price">${ov.total_farmers}</div></div>
+    <div class="form-card"><h4>Products</h4><div class="price">${ov.total_products}</div></div>
+    <div class="form-card"><h4>Total Sales</h4><div class="price">₹${ov.total_sales}</div></div>
+  `;
+
+  const ord = await apiFetch('/api/admin/orders');
+  document.getElementById('admin-orders').innerHTML = ord.orders.length ? `
+    <div class="table-wrap"><table>
+      <thead><tr><th>Order #</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
+      <tbody>${ord.orders.map(o => `
+        <tr>
+          <td>${o.order_number}</td><td>${o.full_name}</td><td>₹${o.total_amount}</td>
+          <td>
+            <select class="form-control" onchange="adminOrderStatus(${o.id}, this.value)">
+              ${ord.statuses.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>` : '<p>No orders yet.</p>';
+
+  const usr = await apiFetch('/api/admin/users');
+  document.getElementById('admin-users').innerHTML = usr.users.map(u => `
+    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--sand);">
+      <div><strong>${u.name}</strong> (${u.role})<br><span style="font-size:0.8rem;color:var(--muted);">${u.email}</span></div>
+      ${u.role !== 'admin' ? `<button class="btn btn-outline btn-sm" onclick="toggleUser(${u.id})">${u.is_active ? 'Deactivate' : 'Activate'}</button>` : ''}
+    </div>
+  `).join('');
+
+  const prd = await apiFetch('/api/admin/products');
+  document.getElementById('admin-products').innerHTML = prd.products.map(p => `
+    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--sand);">
+      <div><strong>${p.name}</strong><br><span style="font-size:0.8rem;color:var(--muted);">₹${p.price} &bull; ${p.farmer_name}</span></div>
+      <button class="btn btn-outline btn-sm" onclick="toggleApprove(${p.id})">${p.is_approved ? 'Approved' : 'Approve'}</button>
+    </div>
+  `).join('');
+
+  const msg = await apiFetch('/api/admin/messages');
+  document.getElementById('admin-messages').innerHTML = msg.messages.length
+    ? msg.messages.map(m => `<div style="padding:8px 0;border-bottom:1px solid var(--sand);"><strong>${m.subject}</strong> by ${m.name} (${m.email})<p style="font-size:0.9rem;">${m.message}</p></div>`).join('')
+    : '<p>No contact messages.</p>';
+}
+
+async function adminOrderStatus(id, status) {
+  await apiFetch(`/api/admin/orders/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) });
+  showToast('Order status updated');
+}
+async function toggleUser(id) {
+  await apiFetch(`/api/admin/users/${id}/toggle`, { method: 'PUT' });
+  loadAdmin();
+}
+async function toggleApprove(id) {
+  await apiFetch(`/api/admin/products/${id}/approve`, { method: 'PUT' });
+  loadAdmin();
+}
+document.addEventListener('DOMContentLoaded', loadAdmin);
+</script>
+{% endblock %}

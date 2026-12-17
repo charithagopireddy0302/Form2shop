@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}My Orders – Farm2Home{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <h2 style="margin-bottom:24px;">My Orders</h2>
+    <div id="orders-list">Loading your orders...</div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadOrders() {
+  const box = document.getElementById('orders-list');
+  try {
+    const data = await apiFetch('/api/orders');
+    if (!data.orders.length) {
+      box.innerHTML = '<div class="form-card"><p>You have not placed any orders yet. <a href="/products" style="text-decoration:underline;">Start shopping</a></p></div>';
+      return;
+    }
+    box.innerHTML = data.orders.map(o => `
+      <div class="form-card" style="margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <div>
+            <strong>Order #${o.order_number}</strong>
+            <span style="color:var(--muted);font-size:0.85rem;margin-left:8px;">${new Date(o.created_at).toLocaleDateString()}</span>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <span class="badge">${o.status}</span>
+            <a href="/tracking?order=${o.order_number}" class="btn btn-outline btn-sm">Track Order</a>
+          </div>
+        </div>
+        <div style="font-size:0.9rem;color:var(--muted);margin-bottom:8px;">
+          ${o.items.map(i => `${i.product_name} &times; ${i.quantity} (₹${i.subtotal})`).join(' &bull; ')}
+        </div>
+        <div><strong>Total: ₹${o.total_amount}</strong> (${o.payment_method})</div>
+      </div>
+    `).join('');
+  } catch (err) {
+    box.innerHTML = `<p class="alert alert-error">${err.message}</p>`;
+  }
+}
+document.addEventListener('DOMContentLoaded', loadOrders);
+</script>
+{% endblock %}

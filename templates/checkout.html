@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Checkout – Farm2Home{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <h2 style="margin-bottom:24px;">Checkout</h2>
+    <div id="checkout-error" class="alert alert-error" style="display:none;"></div>
+    <div class="grid-2" style="align-items:start;">
+      <div class="form-card">
+        <h3 style="margin-bottom:16px;">Delivery Details</h3>
+        <form id="checkout-form" onsubmit="placeOrder(event)">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="co-name" class="form-control" value="{{ current_user.name if current_user else '' }}" required>
+          </div>
+          <div class="form-group">
+            <label>Mobile Number</label>
+            <input type="text" id="co-phone" class="form-control" value="{{ current_user.phone if current_user else '' }}" required>
+          </div>
+          <div class="form-group">
+            <label>Delivery Address</label>
+            <textarea id="co-address" class="form-control" rows="2" required placeholder="House No, Street, Landmark"></textarea>
+          </div>
+          <div class="grid-3" style="gap:12px;">
+            <div class="form-group">
+              <label>City</label>
+              <input type="text" id="co-city" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label>State</label>
+              <input type="text" id="co-state" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label>PIN Code</label>
+              <input type="text" id="co-pin" class="form-control" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Payment Method</label>
+            <select id="co-payment" class="form-control">
+              <option value="COD">Cash on Delivery (COD)</option>
+              <option value="Razorpay">Razorpay (Test Mode)</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Place Order</button>
+        </form>
+      </div>
+
+      <div class="form-card">
+        <h3 style="margin-bottom:16px;">Order Summary</h3>
+        <div id="co-summary">Loading summary...</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadCheckoutSummary() {
+  const box = document.getElementById('co-summary');
+  const data = await apiFetch('/api/cart');
+  if (!data.items.length) {
+    box.innerHTML = '<p>Your cart is empty. <a href="/products" style="text-decoration:underline;">Shop now</a></p>';
+    return;
+  }
+  box.innerHTML = `
+    ${data.items.map(i => `
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px;font-size:0.94rem;">
+        <span>${i.name} &times; ${i.quantity}</span>
+        <strong>₹${i.subtotal}</strong>
+      </div>
+    `).join('')}
+    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+      <span>Subtotal</span><span>₹${data.subtotal}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+      <span>Delivery Charges</span><span>${data.delivery_charge === 0 ? 'FREE' : '₹' + data.delivery_charge}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:1.2rem;font-weight:700;margin-top:12px;">
+      <span>Grand Total</span><span>₹${data.total}</span>
+    </div>
+  `;
+}
+
+async function placeOrder(e) {
+  e.preventDefault();
+  const errBox = document.getElementById('checkout-error');
+  errBox.style.display = 'none';
+  try {
+    const res = await apiFetch('/api/orders/checkout', {
+      method: 'POST',
+      body: JSON.stringify({
+        full_name: document.getElementById('co-name').value,
+        phone: document.getElementById('co-phone').value,
+        address_line: document.getElementById('co-address').value,
+        city: document.getElementById('co-city').value,
+        state: document.getElementById('co-state').value,
+        pincode: document.getElementById('co-pin').value,
+        payment_method: document.getElementById('co-payment').value,
+      })
+    });
+    window.location.href = '/order-confirmation/' + res.order.order_number;
+  } catch (err) {
+    errBox.textContent = err.message;
+    errBox.style.display = 'block';
+  }
+}
+document.addEventListener('DOMContentLoaded', loadCheckoutSummary);
+</script>
+{% endblock %}

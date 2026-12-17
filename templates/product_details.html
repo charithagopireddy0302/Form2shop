@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} – Farm2Home{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="grid-2" style="align-items:start;">
+      <div class="card">
+        <img src="{{ product.image_url }}" alt="{{ product.name }}" style="width:100%;max-height:440px;object-fit:cover;">
+      </div>
+      <div class="form-card">
+        <div class="card-meta">{{ product.category.name if product.category else 'Organic' }}</div>
+        <h1 style="font-size:2rem;margin-bottom:8px;">{{ product.name }}</h1>
+        <p style="color:var(--muted);margin-bottom:14px;">
+          Grown by <strong>{{ product.farmer.farm_name if product.farmer else 'Partner Farm' }}</strong>
+          ({{ product.farmer.location if product.farmer else 'India' }})
+        </p>
+        <div class="price" style="font-size:1.6rem;margin-bottom:14px;">
+          ₹{{ "%.0f"|format(product.price) }} <span class="unit">/ {{ product.unit }}</span>
+        </div>
+        <p style="margin-bottom:18px;">{{ product.description }}</p>
+        <p style="margin-bottom:18px;font-size:0.9rem;">
+          Availability:
+          {% if product.stock > 0 %}
+            <span class="badge">{{ product.stock }} in stock</span>
+          {% else %}
+            <span class="badge" style="background:#fdecea;color:#8c2116;">Out of stock</span>
+          {% endif %}
+        </p>
+        {% if product.stock > 0 %}
+        <div style="display:flex;gap:12px;align-items:center;">
+          <input type="number" id="pd-qty" class="form-control" value="1" min="1" max="{{ product.stock }}" style="width:90px;">
+          <button class="btn btn-primary" onclick="addToCart({{ product.id }}, parseInt(document.getElementById('pd-qty').value || 1))">
+            Add to Cart
+          </button>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="margin-top:48px;">
+      <h2 style="margin-bottom:16px;">Customer Reviews</h2>
+      <div id="reviews-list" style="margin-bottom:24px;"></div>
+      {% if current_user %}
+      <div class="form-card" style="max-width:560px;">
+        <h3 style="margin-bottom:12px;">Write a Review</h3>
+        <div class="form-group">
+          <label>Rating</label>
+          <select id="rev-rating" class="form-control">
+            <option value="5">5 - Excellent</option>
+            <option value="4">4 - Very Good</option>
+            <option value="3">3 - Good</option>
+            <option value="2">2 - Fair</option>
+            <option value="1">1 - Poor</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Comment</label>
+          <textarea id="rev-comment" class="form-control" rows="3" placeholder="Share your experience..."></textarea>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="submitReview()">Submit Review</button>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const productId = {{ product.id }};
+async function loadReviews() {
+  const data = await apiFetch(`/api/products/${productId}`);
+  const box = document.getElementById('reviews-list');
+  const reviews = data.product.reviews || [];
+  if (!reviews.length) {
+    box.innerHTML = '<p style="color:var(--muted);">No reviews yet. Be the first to review!</p>';
+    return;
+  }
+  box.innerHTML = reviews.map(r => `
+    <div class="form-card" style="margin-bottom:12px;padding:14px;">
+      <strong>${r.user_name}</strong> &bull; <span class="badge">${r.rating} / 5</span>
+      <p style="margin-top:6px;">${r.comment || ''}</p>
+    </div>
+  `).join('');
+}
+async function submitReview() {
+  try {
+    await apiFetch(`/api/products/${productId}/reviews`, {
+      method: 'POST',
+      body: JSON.stringify({
+        rating: document.getElementById('rev-rating').value,
+        comment: document.getElementById('rev-comment').value
+      })
+    });
+    document.getElementById('rev-comment').value = '';
+    showToast('Review submitted!');
+    loadReviews();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+document.addEventListener('DOMContentLoaded', loadReviews);
+</script>
+{% endblock %}

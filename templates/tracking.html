@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Order Tracking – Farm2Home{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:760px;">
+    <h2 style="margin-bottom:16px;">Track Your Order</h2>
+    <div class="form-card" style="margin-bottom:24px;display:flex;gap:10px;">
+      <input type="text" id="track-input" class="form-control" placeholder="Enter Order ID (e.g., F2H-XXXXXXXX)" value="{{ order_number }}">
+      <button class="btn btn-primary" onclick="trackOrder()">Track</button>
+    </div>
+    <div id="track-result"></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+async function trackOrder() {
+  const num = document.getElementById('track-input').value.trim();
+  const box = document.getElementById('track-result');
+  if (!num) return;
+  try {
+    const data = await apiFetch('/api/orders/' + encodeURIComponent(num));
+    const o = data.order;
+    const statuses = data.statuses;
+    const currentIdx = statuses.indexOf(o.status);
+    box.innerHTML = `
+      <div class="form-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h3>Order #${o.order_number}</h3>
+          <span class="badge">${o.status}</span>
+        </div>
+        <p style="color:var(--muted);margin-bottom:18px;">
+          Delivering to: ${o.full_name}, ${o.address_line}, ${o.city}, ${o.state} - ${o.pincode}
+        </p>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          ${statuses.filter(s => s !== 'Cancelled' || o.status === 'Cancelled').map((s, idx) => {
+            const done = o.status === 'Cancelled' ? s === 'Cancelled' : idx <= currentIdx;
+            return `
+              <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:${done ? 'var(--green-light)' : 'var(--sand)'};">
+                <span>${done ? '✅' : '⏳'}</span>
+                <strong style="color:${done ? 'var(--green-dark)' : 'var(--muted)'};">${s}</strong>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  } catch (err) {
+    box.innerHTML = `<p class="alert alert-error">${err.message}</p>`;
+  }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  if (document.getElementById('track-input').value.trim()) trackOrder();
+});
+</script>
+{% endblock %}
